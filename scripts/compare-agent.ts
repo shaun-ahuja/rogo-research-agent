@@ -1,13 +1,17 @@
 import "dotenv/config";
-import { readFile, writeFile, unlink } from "node:fs/promises";
-import { performance } from "node:perf_hooks";
+import Anthropic from "@anthropic-ai/sdk";
+import { writeFile } from "node:fs/promises";
+import { runAgent as before } from "./fixtures/agent-before.ts";
+import { runAgent as latencyOnly } from "./fixtures/agent-latency.ts";
+import { runAgent as after } from "../src/agent.ts";
+import { benchmarkAgent } from "./benchmark.ts";
 
-// Run unchanged baseline and updated implementation with identical model settings.
-// Instrument copies to keep benchmark details out of the production API.
+// The same transport policy is injected into every variant; agent behavior differs.
+const client = new Anthropic({ timeout: 30_000, maxRetries: 1 });
 const variants = [
-  { name: "before", source: "./fixtures/agent-before.ts", temp: "./fixtures/.benchmark-before.ts" },
-  { name: "latency-only", source: "./fixtures/agent-latency.ts", temp: "./fixtures/.benchmark-latency.ts" },
-  { name: "after", source: "../src/agent.ts", temp: "../src/.benchmark-after.ts" },
+  { name: "before", run: before },
+  { name: "latency-only", run: latencyOnly },
+  { name: "after", run: after },
 ];
 const questions = [
   "Compare Acme and Globex and tell me which one appears to be growing faster.",
@@ -18,43 +22,15 @@ const questions = [
 ];
 const results: unknown[] = [];
 const output = new URL("../benchmarks/metrics-comparison.json", import.meta.url);
-const loaded = [];
-try {
-  for (const variant of variants) {
-    const source = await readFile(new URL(variant.source, import.meta.url), "utf8");
-    const instrumented = source.replaceAll("await client.messages.create({", "await recordedCreate({")
-      .replace("const client = new Anthropic();", `const client = new Anthropic();
-export const calls: any[] = [];
-async function recordedCreate(params: any): Promise<Anthropic.Message> {
-  const start = performance.now();
-  const response = await client.messages.create(params);
-  calls.push({ ms: performance.now() - start, usage: response.usage, stopReason: response.stop_reason,
-    phase: params.tools ? "research" : "editor", content: response.content });
-  return response;
-}`);
-    await writeFile(new URL(variant.temp, import.meta.url), instrumented);
-    loaded.push({ ...variant, agent: await import(new URL(variant.temp, import.meta.url).href) });
+for (const [index, question] of questions.entries()) {
+  const order = [...variants.slice(index % variants.length), ...variants.slice(0, index % variants.length)];
+  for (const variant of order) {
+    console.log(`Starting ${variant.name}: ${question}`);
+    const measured = await benchmarkAgent(variant.run, question, (params, options) => client.messages.create(params, options));
+    // Request transcripts are explicitly saved only in this offline artifact.
+    const calls = measured.calls.map(({ params: _params, ...call }) => call);
+    results.push({ variant: variant.name, ...measured, calls });
+    console.log(`${variant.name}: ${(measured.totalMs / 1000).toFixed(1)}s, ${calls.length} model calls${measured.error ? ", failed" : ""}`);
+    await writeFile(output, JSON.stringify({ measuredAt: new Date().toISOString(), model: process.env.ROGO_MODEL ?? "claude-sonnet-5", results }, null, 2));
   }
-  for (const [index, question] of questions.entries()) {
-    // Rotate ordering to reduce a systematic warm-up/time-of-run advantage.
-    const order = [...loaded.slice(index % loaded.length), ...loaded.slice(0, index % loaded.length)];
-    for (const variant of order) {
-      variant.agent.calls.length = 0;
-      const events: unknown[] = [];
-      const start = performance.now();
-      console.log(`Starting ${variant.name}: ${question}`);
-      try {
-        const result = await variant.agent.runAgent(question, (event: unknown) => events.push(event));
-        const totalMs = performance.now() - start;
-        results.push({ variant: variant.name, question, ...result, totalMs, calls: [...variant.agent.calls], events });
-        console.log(`${variant.name}: ${(totalMs / 1000).toFixed(1)}s, ${variant.agent.calls.length} model calls`);
-      } catch (error) {
-        results.push({ variant: variant.name, question, error: error instanceof Error ? error.message : String(error) });
-        console.log(`${variant.name}: failed`);
-      }
-      await writeFile(output, JSON.stringify({ measuredAt: new Date().toISOString(), model: process.env.ROGO_MODEL ?? "claude-sonnet-5", results }, null, 2));
-    }
-  }
-} finally {
-  for (const variant of variants) await unlink(new URL(variant.temp, import.meta.url)).catch(() => {});
 }

@@ -32,4 +32,24 @@ Correction to the earlier review: Initech's profile independently supplies a 19%
 
 ## Deliberately deferred
 
-Repeated-call caching, context trimming, broader tool-input validation, stop-reason handling, synthesis at the research-step limit and stronger runtime enforcement of evidence/period consistency. If tools acquire side effects or external rate limits, revisit unrestricted batch concurrency.
+Repeated-call caching, context trimming, stronger runtime enforcement of evidence/period consistency. If tools acquire side effects or external rate limits, revisit unrestricted batch concurrency.
+
+## Completion handling and bounded synthesis
+
+- Interpret model stop reasons explicitly; distinguish completed, refused, truncated, research-limit, and incomplete results. Return completion metadata through the chat API, and include visible notices in limited answer text.
+- Keep the 12-call cap, reserving call 12 for synthesis with tools disabled. Summarize accumulated evidence instead of executing a final unused tool batch and discarding the research. Normal requests incur no extra synthesis call.
+- Refusal/truncation terminate without tool execution or automatic retry; paused turns continue within the same budget. Empty or inconsistent terminal responses cannot be reported as complete. Synthesis shares the request deadline and cancellation signal.
+- Validation: 56 tests pass, along with TypeScript checks. Coverage includes completion states, synthesis evidence and call limits, unexpected responses, synthesis failures/deadlines, API metadata, and prior cancellation/financial regressions. Model behavior was mocked; no new live benchmark or paid model calls were run.
+
+## Shared runtime input validation
+
+- Added Ajv and shared JSON Schemas used for both tool definitions and runtime validation. Tool dispatch accepts unknown inputs and validates before executing; unchecked input casts and duplicate comparison/search validation were removed.
+- Validate the chat body before allocating an agent execution scope. Reject blank, non-string, overlong, or unexpected fields, trim valid messages, and return structured JSON errors for invalid requests, malformed JSON, and oversized bodies.
+- Cover tool argument types, required/unknown fields, company membership, duplicate comparisons, query boundaries, API rejection without agent calls, and unchanged valid behavior. No new paid model calls or live benchmarks were run.
+
+## Structured observability and benchmark instrumentation
+
+- Added request IDs, structured model/tool spans, token usage, and one request summary for success, incomplete results, invalid requests, upstream errors, deadlines, and disconnects. No questions, arguments, answers, or raw exceptions are logged by the HTTP server.
+- Model spans use monotonic timings and unique call IDs; tool spans use tool-use IDs. Token totals distinguish reported usage from unavailable usage on failed calls. Logger failures cannot fail research.
+- Replaced source-string rewriting in both benchmark scripts with explicit model injection and the shared telemetry path. Benchmark-only transcript capture and historic research/editor behavior remain available. Script files are included in TypeScript checks. No stored live benchmark results were overwritten.
+- Validation includes correlation under concurrent requests, usage aggregation, failure classification, privacy, logger failure isolation, HTTP summaries, and mocked runs of all three benchmark variants. No paid model calls were made.

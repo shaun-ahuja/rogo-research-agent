@@ -1,6 +1,6 @@
 import "dotenv/config";
-import express from "express";
-import { runAgent } from "./agent.ts";
+import { createApp } from "./app.ts";
+import { DEFAULT_REQUEST_TIMEOUT_MS } from "./execution.ts";
 
 if (!process.env.ANTHROPIC_API_KEY) {
   console.error(
@@ -9,37 +9,11 @@ if (!process.env.ANTHROPIC_API_KEY) {
   process.exit(1);
 }
 
-const app = express();
-app.use(express.json());
-
-app.post("/api/chat", async (req, res) => {
-  const message = String(req.body.message ?? "");
-  console.log(`\n[chat] ${message}`);
-
-  try {
-    const result = await runAgent(message, (event) => {
-      switch (event.type) {
-        case "iteration":
-          console.log(`[agent] iteration ${event.n}`);
-          break;
-        case "tool_start":
-          console.log(`[tool]  → ${event.name} ${JSON.stringify(event.input)}`);
-          break;
-        case "tool_end":
-          console.log(`[tool]  ← ${event.name} (${event.ms}ms)`);
-          break;
-        case "tool_failed":
-          console.log(`[tool]  ! ${event.name}: ${event.message}`);
-          break;
-      }
-    });
-
-    res.json({ answer: result.answer });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: String(err) });
-  }
-});
+const timeoutMs = Number(process.env.ROGO_REQUEST_TIMEOUT_MS ?? DEFAULT_REQUEST_TIMEOUT_MS);
+if (!Number.isSafeInteger(timeoutMs) || timeoutMs <= 0 || timeoutMs > 2_147_483_647) {
+  throw new Error("ROGO_REQUEST_TIMEOUT_MS must be a positive integer in milliseconds, at most 2147483647.");
+}
+const app = createApp(undefined, timeoutMs);
 
 const port = Number(process.env.PORT ?? 8787);
 app.listen(port, () => {

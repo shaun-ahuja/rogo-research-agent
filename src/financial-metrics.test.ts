@@ -56,7 +56,7 @@ it("attaches computed metrics through the real tool and rejects invalid comparis
     await vi.runAllTimersAsync();
     expect(await comparison).toMatchObject({ startYear: 2021, endYear: 2025 });
     await expect(executeTool("compareFinancials", { companies: ["Initech", "Initech"] })).rejects.toThrow("distinct");
-    await expect(executeTool("compareFinancials", { companies: ["Initech", "unknown"] })).rejects.toThrow("no financials");
+    await expect(executeTool("compareFinancials", { companies: ["Initech", "unknown"] })).rejects.toThrow("must be one of");
   } finally { vi.useRealTimers(); }
 });
 

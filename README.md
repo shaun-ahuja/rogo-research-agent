@@ -104,3 +104,45 @@ pass, and supplies computed financial comparisons. See
 and remaining answer-quality limitations. Run `npm run typecheck` and `npm test`
 to verify the current code; `npx tsx scripts/compare-agent.ts` reruns the live comparison
 using the configured model API key.
+
+## Request deadlines and cancellation
+
+Research requests have a 60-second wall-clock deadline covering all model calls, retries, and tools. Set `ROGO_REQUEST_TIMEOUT_MS` in `.env` to change the HTTP request budget (positive integer milliseconds, at most 2147483647). Direct `runAgent` callers can pass `{ signal, timeoutMs }` as the third argument; their default budget is also 60 seconds.
+
+Model requests have a 30-second per-attempt timeout and at most one SDK retry, always within the overall deadline. Closing the browser connection cancels active model calls and tool waits. Cancellation stops further research turns instead of becoming a recoverable tool error. Timers and abort listeners are cleaned up when requests finish.
+
+The API retains the `answer` field and also returns completion metadata (described below). Deadline expiry returns HTTP 504 with `code: "REQUEST_TIMEOUT"`; other upstream failures return HTTP 502 with `code: "UPSTREAM_ERROR"` and a generic message. Disconnected clients receive no further response.
+
+## Completion states and research budget
+
+`runAgent` and `/api/chat` return `status`, `stopReason`, and `researchLimitReached` alongside `answer` (`runAgent` also returns `iterations`). Status values are:
+
+- `completed`: a nonempty answer ended normally.
+- `research_limit`: the final synthesis ended normally after the research budget was exhausted. The answer includes a visible limitation notice.
+- `truncated`: the model reached its output-token or context-window limit. Available text is preserved with an incomplete-answer notice. Partial tool calls are not executed.
+- `refused`: the model refused the request; its text is preserved, with a fallback if it returned no text.
+- `incomplete`: an empty, unexpected, or inconsistent response, or a final synthesis that did not finish. The answer includes an incomplete-answer notice.
+
+The total limit remains 12 model calls: up to 11 research calls followed, if needed, by a final synthesis with `tool_choice: none`. Synthesis uses the original question and all prior tool results, preserves evidence caveats, and cannot launch more tools. Ordinary answers return immediately without a synthesis call. `pause_turn` continues within the existing call budget; truncation and refusal terminate immediately without automatic recovery calls. Unexpected stop reasons are treated as incomplete rather than successful.
+
+Completion states return HTTP 200 with explicit metadata; deadline and upstream errors retain their HTTP 504/502 behavior. The final synthesis shares the existing deadline and cancellation signal, and never starts after cancellation. `researchLimitReached` remains true even if synthesis is truncated, refused, or incomplete. The current UI displays limitation notices through the existing `answer` text.
+
+## Runtime input validation
+
+JSON Schemas in `src/input-schemas.ts` are compiled once with Ajv. The same tool schemas are passed to the model and used before tool execution. Validation does not coerce types, drop unknown properties, or insert defaults.
+
+- `/api/chat` requires a JSON object containing only `message`: a nonblank string of at most 10,000 Unicode characters, checked before trimming. Valid messages are trimmed before research starts. Invalid inputs return HTTP 400 with `code: "INVALID_INPUT"` and field-level `issues`. Malformed JSON returns HTTP 400 / `INVALID_JSON`; bodies exceeding Express's 100 KB JSON limit return HTTP 413 / `PAYLOAD_TOO_LARGE`. No research starts for rejected requests.
+- Tool inputs must be objects with only the declared fields. Company lookups require exact names from the coverage universe. Search queries must be nonblank strings of at most 200 Unicode characters; document search additionally requires one to six whitespace-separated terms. Comparisons require two to five distinct, supported company names.
+- Invalid tool inputs fail before any simulated tool wait, with field-level corrective messages returned through the existing isolated tool-error path. Valid sibling tools can still complete.
+
+## Structured observability
+
+Each `POST /api/chat` receives a generated UUID in its `X-Request-ID` response header. Client-supplied IDs are not trusted. JSON log events carry that request ID and a UTC timestamp:
+
+- `model_start` / `model_end`: unique call ID, model, research/synthesis/editor phase, monotonic elapsed milliseconds, outcome, stop reason, and reported input/output/cache token counts. Each span covers one SDK invocation, including retries and backoff, rather than individual HTTP attempts.
+- `tool_start` / `tool_end`: tool-use ID, name, elapsed milliseconds, and success/error/timeout/cancelled outcome. Concurrent tools remain distinguishable.
+- `request_summary`: one terminal record with total duration, completion/failure status, HTTP status (null for disconnected clients), model/tool call counts, tool failures, token totals, and `usageComplete`. Failed calls may have unreported token consumption: recorded totals are known usage only, not a billing estimate. Invalid requests and disconnected uploads also receive summaries.
+
+Production telemetry excludes questions, tool arguments, model content, and raw exception messages. Logger failures do not change agent results. `createApp` accepts an optional third-argument telemetry sink for integration with another logger. Direct `runAgent` callers can supply `requestId` and `onTelemetry` to collect spans; HTTP and benchmark wrappers own the terminal request summary.
+
+Both comparison scripts use `scripts/benchmark.ts` and the same model telemetry through an injectable model function. They no longer rewrite source or create temporary modules. Historical fixtures retain their original research/editor behavior with instrumentation hooks. Benchmarks explicitly capture transcripts in local output artifacts for quality review; that capture is separate from production logging. All variants use an injected 30-second model-attempt timeout and one retry; the current agent additionally retains its 60-second overall default deadline. TypeScript checks now include benchmark scripts.

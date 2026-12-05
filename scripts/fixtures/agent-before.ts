@@ -2,6 +2,8 @@
  * The research agent: a tool-use loop over the mocked research tools.
  */
 
+import { performance } from "node:perf_hooks";
+import { createEmitter, observeModel, type ObservabilityOptions } from "../../src/observability.ts";
 import Anthropic from "@anthropic-ai/sdk";
 import { companies } from "../../src/data.ts";
 import { executeTool, toolSchemas } from "./tools-before.ts";
@@ -47,7 +49,10 @@ function textOf(message: Anthropic.Message): string {
 export async function runAgent(
   question: string,
   onEvent: (event: AgentEvent) => void,
+  options: ObservabilityOptions = {},
 ): Promise<AgentResult> {
+  const emit = createEmitter(options.onTelemetry, options.requestId);
+  const model = observeModel(options.model ?? ((params, requestOptions) => client.messages.create(params, requestOptions)), emit);
   const messages: Anthropic.MessageParam[] = [{ role: "user", content: question }];
 
   let draft = "";
@@ -57,7 +62,7 @@ export async function runAgent(
     iterations++;
     onEvent({ type: "iteration", n: iterations });
 
-    const response = await client.messages.create({
+    const response = await model({
       model: MODEL,
       max_tokens: 16000,
       system: SYSTEM_PROMPT,
@@ -79,20 +84,24 @@ export async function runAgent(
     const toolResults: Anthropic.ToolResultBlockParam[] = [];
 
     for (const use of toolUses) {
-      const startedAt = Date.now();
+      const startedAt = performance.now();
+      emit({ type: "tool_start", toolUseId: use.id, name: use.name });
       onEvent({ type: "tool_start", name: use.name, input: use.input });
 
       let content: string;
+      let isError = false;
       try {
         const output = await executeTool(use.name, use.input as Record<string, unknown>);
         content = JSON.stringify(output);
       } catch (err) {
+        isError = true;
         const message = err instanceof Error ? err.message : String(err);
         content = `${use.name} returned: ${message}`;
         onEvent({ type: "tool_failed", name: use.name, message });
       }
 
-      onEvent({ type: "tool_end", name: use.name, ms: Date.now() - startedAt });
+      emit({ type: "tool_end", toolUseId: use.id, name: use.name, durationMs: performance.now() - startedAt, outcome: isError ? "error" : "success" });
+      onEvent({ type: "tool_end", name: use.name, ms: performance.now() - startedAt });
       toolResults.push({ type: "tool_result", tool_use_id: use.id, content });
     }
 
@@ -105,7 +114,7 @@ export async function runAgent(
   }
 
   // Polish the draft before showing it to the analyst.
-  const edited = await client.messages.create({
+  const edited = await model({
     model: MODEL,
     max_tokens: 16000,
     system: EDITOR_PROMPT,

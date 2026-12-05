@@ -3,82 +3,52 @@
  * local data, plus a little latency so the app behaves like the real thing.
  */
 
+import { setTimeout as delay } from "node:timers/promises";
 import type Anthropic from "@anthropic-ai/sdk";
 import { companies, documents, financials } from "./data.ts";
+import { toolInputSchemas, validateToolInput } from "./input-schemas.ts";
 import { compareFinancialRecords, computeFinancialMetrics } from "./financial-metrics.ts";
 
 /** Thrown when a tool cannot service a request. */
 export class ToolError extends Error {}
 
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const sleep = (ms: number, signal?: AbortSignal) => delay(ms, undefined, { signal });
 
 export const toolSchemas: Anthropic.Tool[] = [
   {
     name: "searchCompanies",
     description:
       "Search the coverage universe for companies matching a name. Returns the company name, ticker and sector for each match.",
-    input_schema: {
-      type: "object",
-      properties: {
-        query: { type: "string", description: "A company name or part of one." },
-      },
-      required: ["query"],
-    },
+    input_schema: toolInputSchemas.searchCompanies,
   },
   {
     name: "getCompanyProfile",
     description:
       "Get a company's profile: description, sector, headquarters, headcount, business segments and the filings we hold.",
-    input_schema: {
-      type: "object",
-      properties: {
-        company: { type: "string", description: "The company name." },
-      },
-      required: ["company"],
-    },
+    input_schema: toolInputSchemas.getCompanyProfile,
   },
   {
     name: "getFinancials",
     description:
       "Get annual and quarterly financials plus computed revenue CAGR, latest YoY growth, margins and margin changes with explicit units and periods.",
-    input_schema: {
-      type: "object",
-      properties: {
-        company: { type: "string", description: "The company name." },
-      },
-      required: ["company"],
-    },
+    input_schema: toolInputSchemas.getFinancials,
   },
   {
     name: "compareFinancials",
     description: "Compare named companies over common available fiscal years. Returns computed growth, margins, margin changes and pairwise revenue CAGR ratios. Use for numerical company comparisons; null means unavailable. Also use getFinancials when raw figures are needed.",
-    input_schema: {
-      type: "object",
-      properties: { companies: { type: "array", items: { type: "string" }, minItems: 2, maxItems: 5, description: "Exact company names from the coverage universe." } },
-      required: ["companies"],
-    },
+    input_schema: toolInputSchemas.compareFinancials,
   },
   {
     name: "searchDocuments",
     description:
       "Keyword search over earnings call transcripts, filing excerpts and press releases.",
-    input_schema: {
-      type: "object",
-      properties: {
-        query: { type: "string", description: "At most 6 keywords to search for." },
-        company: {
-          type: "string",
-          description: "Optional. Restrict the search to one company.",
-        },
-      },
-      required: ["query"],
-    },
+    input_schema: toolInputSchemas.searchDocuments,
   },
 ];
 
-async function searchCompanies(query: string) {
-  await sleep(250);
-  const needle = String(query).toLowerCase();
+async function searchCompanies(query: string, signal?: AbortSignal) {
+  await sleep(250, signal);
+  const needle = query.trim().toLowerCase();
   const matches = companies.filter((c) => c.name.toLowerCase().includes(needle));
   return matches.map((c) => ({
     name: c.name,
@@ -87,8 +57,8 @@ async function searchCompanies(query: string) {
   }));
 }
 
-async function getCompanyProfile(company: string) {
-  await sleep(450);
+async function getCompanyProfile(company: string, signal?: AbortSignal) {
+  await sleep(450, signal);
   const match = companies.find((c) => c.name === company);
   if (!match) {
     throw new ToolError(`no profile found for "${company}"`);
@@ -96,8 +66,8 @@ async function getCompanyProfile(company: string) {
   return match;
 }
 
-async function getFinancials(company: string) {
-  await sleep(800);
+async function getFinancials(company: string, signal?: AbortSignal) {
+  await sleep(800, signal);
   const record = financials.find((f) => f.company === company);
   if (!record) {
     throw new ToolError(`no financials found for "${company}"`);
@@ -105,16 +75,10 @@ async function getFinancials(company: string) {
   return { ...record, computed: computeFinancialMetrics(record) };
 }
 
-async function searchDocuments(query: string, company?: string) {
-  await sleep(700);
+async function searchDocuments(query: string, company?: string, signal?: AbortSignal) {
+  await sleep(700, signal);
 
-  const terms = String(query).trim().split(/\s+/).filter(Boolean);
-  // The upstream document index rejects long queries.
-  if (terms.length > 6) {
-    throw new ToolError(
-      `document search accepts at most 6 terms (received ${terms.length})`,
-    );
-  }
+  const terms = query.trim().split(/\s+/).filter(Boolean);
 
   const pool = company
     ? documents.filter((d) => d.company === company)
@@ -138,30 +102,37 @@ async function searchDocuments(query: string, company?: string) {
 
 export async function executeTool(
   name: string,
-  input: Record<string, unknown>,
+  input: unknown,
+  signal?: AbortSignal,
 ): Promise<unknown> {
+  signal?.throwIfAborted();
   switch (name) {
-    case "searchCompanies":
-      return searchCompanies(input.query as string);
-    case "getCompanyProfile":
-      return getCompanyProfile(input.company as string);
-    case "getFinancials":
-      return getFinancials(input.company as string);
+    case "searchCompanies": {
+      const parsed = validateToolInput("searchCompanies", input);
+      return searchCompanies(parsed.query, signal);
+    }
+    case "getCompanyProfile": {
+      const parsed = validateToolInput("getCompanyProfile", input);
+      return getCompanyProfile(parsed.company, signal);
+    }
+    case "getFinancials": {
+      const parsed = validateToolInput("getFinancials", input);
+      return getFinancials(parsed.company, signal);
+    }
     case "compareFinancials": {
-      const names = input.companies;
-      if (!Array.isArray(names) || names.length < 2 || names.length > 5 || names.some(n => typeof n !== "string") || new Set(names).size !== names.length) {
-        throw new ToolError("compareFinancials requires 2–5 distinct exact company names");
-      }
+      const { companies: names } = validateToolInput("compareFinancials", input);
       const records = names.map(name => {
         const record = financials.find(f => f.company === name);
         if (!record) throw new ToolError(`no financials found for "${name}"`);
         return record;
       });
-      await sleep(800);
+      await sleep(800, signal);
       return compareFinancialRecords(records);
     }
-    case "searchDocuments":
-      return searchDocuments(input.query as string, input.company as string | undefined);
+    case "searchDocuments": {
+      const parsed = validateToolInput("searchDocuments", input);
+      return searchDocuments(parsed.query, parsed.company, signal);
+    }
     default:
       throw new ToolError(`unknown tool "${name}"`);
   }
