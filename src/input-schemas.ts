@@ -29,6 +29,9 @@ export const toolInputSchemas = {
   getCompanyProfile: {
     type: "object", properties: { company: companyName }, required: ["company"], additionalProperties: false,
   },
+  getCompanyDocuments: {
+    type: "object", properties: { company: companyName }, required: ["company"], additionalProperties: false,
+  },
   getFinancials: {
     type: "object", properties: { company: companyName }, required: ["company"], additionalProperties: false,
   },
@@ -53,6 +56,7 @@ export const toolInputSchemas = {
 interface ToolInputs {
   searchCompanies: { query: string };
   getCompanyProfile: { company: string };
+  getCompanyDocuments: { company: string };
   getFinancials: { company: string };
   compareFinancials: { companies: string[] };
   searchDocuments: { query: string; company?: string };
@@ -73,6 +77,7 @@ const chatValidator = ajv.compile<{ message: string }>(chatInputSchema);
 const validators: { [K in ToolName]: ValidateFunction<ToolInputs[K]> } = {
   searchCompanies: ajv.compile<ToolInputs["searchCompanies"]>(toolInputSchemas.searchCompanies),
   getCompanyProfile: ajv.compile<ToolInputs["getCompanyProfile"]>(toolInputSchemas.getCompanyProfile),
+  getCompanyDocuments: ajv.compile<ToolInputs["getCompanyDocuments"]>(toolInputSchemas.getCompanyDocuments),
   getFinancials: ajv.compile<ToolInputs["getFinancials"]>(toolInputSchemas.getFinancials),
   compareFinancials: ajv.compile<ToolInputs["compareFinancials"]>(toolInputSchemas.compareFinancials),
   searchDocuments: ajv.compile<ToolInputs["searchDocuments"]>(toolInputSchemas.searchDocuments),

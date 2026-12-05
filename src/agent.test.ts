@@ -48,10 +48,10 @@ it("reports one failed tool without losing successful sibling results", async ()
   const events: AgentEvent[] = [];
   await runAgent("Compare", event => events.push(event));
   expect(create.mock.calls[1][0].messages[2].content).toEqual([
-    { type: "tool_result", tool_use_id: "first", content: "getFinancials returned: unavailable", is_error: true },
+    { type: "tool_result", tool_use_id: "first", content: expect.stringContaining('"code":"UNKNOWN"'), is_error: true },
     { type: "tool_result", tool_use_id: "second", content: '{"revenue":20}' },
   ]);
-  expect(events).toContainEqual({ type: "tool_failed", name: "getFinancials", message: "unavailable" });
+  expect(events).toContainEqual({ type: "tool_failed", name: "getFinancials", message: expect.stringContaining('"code":"UNKNOWN"') });
   expect(events.filter(e => e.type === "tool_end")).toHaveLength(2);
 });
 
@@ -256,4 +256,90 @@ it("emits terminal cancelled spans for every active tool", async () => {
   const endings = telemetry.filter(event => event.type === "tool_end");
   expect(endings).toHaveLength(2);
   expect(endings.every(event => event.outcome === "cancelled")).toBe(true);
+});
+
+const documentCall = (id: string, name = "getCompanyDocuments", input: unknown = { company: "Umbrella Health" }) => ({
+  stop_reason: "tool_use", content: [{ type: "tool_use", id, name, input }],
+});
+
+it("blocks document calls after complete discovery but allows other companies and financials", async () => {
+  create.mockResolvedValueOnce(documentCall("discovery"))
+    .mockResolvedValueOnce({ stop_reason: "tool_use", content: [
+      documentCall("repeat").content[0],
+      documentCall("search", "searchDocuments", { company: "Umbrella Health", query: "wages" }).content[0],
+      documentCall("other", "getCompanyDocuments", { company: "Initech" }).content[0],
+      documentCall("financials", "getFinancials", { company: "Umbrella Health" }).content[0],
+    ] }).mockResolvedValueOnce(answer);
+  execute.mockResolvedValue({ documents: [{ id: "DOC-UMBR-001", body: "Evidence" }], coverage: { complete: true } });
+  await runAgent("Risks", () => {});
+  expect(execute).toHaveBeenCalledTimes(3);
+  expect(create.mock.calls[2][0].tool_choice).toBeUndefined();
+  const results = create.mock.calls[2][0].messages[4].content;
+  expect(results.slice(0, 2)).toEqual([
+    expect.objectContaining({ tool_use_id: "repeat", is_error: true, content: expect.stringContaining("already in context") }),
+    expect.objectContaining({ tool_use_id: "search", is_error: true }),
+  ]);
+  expect(results.slice(2).every((result: { is_error?: boolean }) => !result.is_error)).toBe(true);
+  expect(create.mock.calls[2][0].messages[2].content[0].content).toContain("Evidence");
+});
+
+it("does not treat failed discovery or empty keyword searches as complete coverage", async () => {
+  create.mockResolvedValueOnce(documentCall("empty", "searchDocuments", { company: "Umbrella Health", query: "risk" }))
+    .mockResolvedValueOnce(documentCall("failed"))
+    .mockResolvedValueOnce(documentCall("fallback", "searchDocuments", { company: "Umbrella Health", query: "reimbursement" }))
+    .mockResolvedValueOnce(answer);
+  execute.mockResolvedValueOnce([]).mockRejectedValueOnce(new Error("unavailable"))
+    .mockResolvedValueOnce({ documents: [], coverage: { complete: true } });
+  await runAgent("Risks", () => {});
+  expect(execute).toHaveBeenCalledTimes(3);
+  expect(create.mock.calls[3][0].messages[6].content[0].is_error).toBeUndefined();
+});
+
+it("keeps document coverage scoped to a single request", async () => {
+  create.mockResolvedValueOnce(documentCall("first")).mockResolvedValueOnce(answer)
+    .mockResolvedValueOnce(documentCall("second")).mockResolvedValueOnce(answer);
+  execute.mockResolvedValue({ documents: [], coverage: { complete: true } });
+  await runAgent("Risks", () => {});
+  await runAgent("Risks again", () => {});
+  expect(execute).toHaveBeenCalledTimes(2);
+});
+
+it("ends a wholly redundant document turn with one tools-disabled synthesis", async () => {
+  create.mockResolvedValueOnce(documentCall("discovery"))
+    .mockResolvedValueOnce(documentCall("repeat", "searchDocuments", { company: "Umbrella Health", query: "reimbursement" }))
+    .mockResolvedValueOnce(answer);
+  execute.mockResolvedValue({ documents: [{ id: "DOC-UMBR-002", body: "Available evidence" }], coverage: { complete: true } });
+  const result = await runAgent("Risks", () => {});
+  expect(result).toMatchObject({ status: "completed", iterations: 3, researchLimitReached: false });
+  expect(execute).toHaveBeenCalledTimes(1);
+  expect(create.mock.calls[2][0].tool_choice).toEqual({ type: "none" });
+  expect(create.mock.calls[2][0].system).toContain("disclose any unresolved gaps");
+  expect(create.mock.calls[2][0].messages[2].content[0].content).toContain("Available evidence");
+});
+
+it("does not execute tools when early coverage synthesis ignores tool disabling", async () => {
+  create.mockResolvedValueOnce(documentCall("discovery"))
+    .mockResolvedValueOnce(documentCall("repeat"))
+    .mockResolvedValueOnce(documentCall("ignored", "getFinancials", { company: "Initech" }));
+  execute.mockResolvedValue({ documents: [], coverage: { complete: true } });
+  expect(await runAgent("Risks", () => {})).toMatchObject({ status: "incomplete", researchLimitReached: false });
+  expect(execute).toHaveBeenCalledTimes(1);
+  expect(create).toHaveBeenCalledTimes(3);
+});
+
+it("allows global searches with uncovered companies and blocks them only after full universe discovery", async () => {
+  const { companies } = await import("./data.ts");
+  create.mockResolvedValueOnce(documentCall("umbrella"))
+    .mockResolvedValueOnce(documentCall("global-open", "searchDocuments", { query: "revenue" }))
+    .mockResolvedValueOnce({ stop_reason: "tool_use", content: companies
+      .filter(company => company.name !== "Umbrella Health")
+      .map((company, index) => documentCall(`company-${index}`, "getCompanyDocuments", { company: company.name }).content[0]) })
+    .mockResolvedValueOnce(documentCall("global-covered", "searchDocuments", { query: "revenue" }))
+    .mockResolvedValueOnce(answer);
+  execute.mockImplementation((name: string) => name === "searchDocuments" ? [] : { documents: [], coverage: { complete: true } });
+  await runAgent("Research the universe", () => {});
+  expect(execute).toHaveBeenCalledTimes(6);
+  expect(execute.mock.calls.filter(call => call[0] === "searchDocuments")).toHaveLength(1);
+  expect(create.mock.calls[2][0].tool_choice).toBeUndefined();
+  expect(create.mock.calls[4][0].tool_choice).toEqual({ type: "none" });
 });

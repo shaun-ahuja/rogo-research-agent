@@ -7,6 +7,8 @@ import { performance } from "node:perf_hooks";
 import { classifyFailure, createEmitter, observeModel, type ModelCreate, type ObservabilityOptions } from "./observability.ts";
 import { createExecutionScope } from "./execution.ts";
 import { companies } from "./data.ts";
+import { InputValidationError, validateToolInput } from "./input-schemas.ts";
+import { createToolRecovery, ToolRecoveryError, type ToolExecutor } from "./tool-recovery.ts";
 import { executeTool, toolSchemas } from "./tools.ts";
 
 const MODEL = process.env.ROGO_MODEL ?? "claude-sonnet-5";
@@ -17,6 +19,14 @@ const client = new Anthropic({ timeout: 30_000, maxRetries: 1 });
 const SYSTEM_PROMPT = `You are Rogo Research, an assistant that answers questions about companies for financial analysts.
 
 Use the tools to look up companies, profiles, financials and source documents. Answer the analyst's question clearly and concisely; write the final answer so it is ready for the analyst.
+
+Document discovery and stopping rules:
+- For broad company risks, business drivers or transitions, prefer getCompanyDocuments; it returns the entire available local excerpt collection in one call. Retrieve independent companies and financial comparisons in parallel when useful.
+- Use searchDocuments for targeted keyword lookup. An empty search means no keyword matches, not that evidence or risks do not exist. After an empty search, use getCompanyDocuments instead of guessing many synonyms.
+- Once all local excerpts for a company have been retrieved, do not search or fetch them again. Read the evidence already in context. Additional queries cannot supply missing full filings.
+- Stop researching and answer when the requested claims have support, or the available sources cannot resolve the remaining gaps. State those gaps and local coverage limits. Do not search merely to increase the number of citations or repeat results. Still retrieve missing financial data or evidence for other companies when needed.
+- The runtime retries explicitly transient tool failures once, with a request-wide retry budget. Do not launch your own retries for exhausted failures. Use a different available retrieval path or disclose the gap. An unavailable tool does not make another source equivalent or turn preliminary data into filed results.
+- Tool failures do not establish coverage. Correct invalid arguments; do not repeatedly retry an unchanged failing call. Never interpret a failed lookup as evidence that a fact is absent.
 
 Evidence and calculation rules:
 - Use compareFinancials for cross-company numerical comparisons, preferably in parallel with other independent research. Use its common fiscal years and computed revenueCagrRatio; do not invent ratios. Use getFinancials for raw figures and its computed metrics for growth and margins. Do not compare metrics from different periods without explicitly labeling the difference.
@@ -62,7 +72,7 @@ function textOf(message: Anthropic.Message): string {
     .join("\n");
 }
 
-export interface AgentOptions extends ObservabilityOptions { signal?: AbortSignal; timeoutMs?: number; }
+export interface AgentOptions extends ObservabilityOptions { signal?: AbortSignal; timeoutMs?: number; toolExecutor?: ToolExecutor; }
 
 export async function runAgent(
   question: string,
@@ -73,7 +83,7 @@ export async function runAgent(
   try {
     const emit = createEmitter(options.onTelemetry, options.requestId);
     const model = observeModel(options.model ?? ((params, requestOptions) => client.messages.create(params, requestOptions)), emit);
-    const result = await research(question, onEvent, scope.signal, model, emit);
+    const result = await research(question, onEvent, scope.signal, model, emit, options.toolExecutor ?? executeTool);
     scope.signal.throwIfAborted();
     return result;
   } catch (error) {
@@ -90,10 +100,15 @@ async function research(
   signal: AbortSignal,
   model: ModelCreate,
   emit: ReturnType<typeof createEmitter>,
+  execute: ToolExecutor,
 ): Promise<AgentResult> {
   const messages: Anthropic.MessageParam[] = [{ role: "user", content: question }];
 
   let iterations = 0;
+  const coveredCompanies = new Set<string>();
+  let coverageSynthesis = false;
+  let failedTurns = 0;
+  const recoverTool = createToolRecovery(execute);
 
   while (iterations < MAX_ITERATIONS) {
     signal.throwIfAborted();
@@ -102,12 +117,16 @@ async function research(
 
     // Keep the total call cap unchanged: the last call summarizes existing evidence.
     const researchLimitReached = iterations === MAX_ITERATIONS;
+    const toolsDisabled = researchLimitReached || coverageSynthesis || failedTurns >= 2;
+    const coverageInstruction = "Document discovery is complete for the scopes you just tried to retrieve again. Tools are disabled for this final call. Answer using the evidence already retrieved, and disclose any unresolved gaps and local excerpt coverage limits.";
     const response = await model({
       model: MODEL,
       max_tokens: 16000,
-      system: researchLimitReached ? `${SYSTEM_PROMPT}\n\n${SYNTHESIS_INSTRUCTION}` : SYSTEM_PROMPT,
+      system: researchLimitReached ? `${SYSTEM_PROMPT}\n\n${SYNTHESIS_INSTRUCTION}`
+        : coverageSynthesis ? `${SYSTEM_PROMPT}\n\n${coverageInstruction}`
+        : failedTurns >= 2 ? `${SYSTEM_PROMPT}\n\nTwo consecutive tool turns failed completely. Tools are disabled. Answer only from successful evidence already retrieved. Explicitly disclose unavailable evidence and do not invent an answer to fill gaps.` : SYSTEM_PROMPT,
       tools: toolSchemas,
-      ...(researchLimitReached ? { tool_choice: { type: "none" as const } } : {}),
+      ...(toolsDisabled ? { tool_choice: { type: "none" as const } } : {}),
       messages,
     }, { signal });
 
@@ -139,13 +158,14 @@ async function research(
     }
     if (stopReason === "end_turn" && toolUses.length === 0 && text) {
       return finish(researchLimitReached ? "research_limit" : "completed", "",
-        researchLimitReached ? "Research limit reached: this answer uses the evidence gathered so far and may be incomplete." : undefined);
+        researchLimitReached ? "Research limit reached: this answer uses the evidence gathered so far and may be incomplete."
+          : failedTurns >= 2 ? "Evidence limitation: repeated tool failures prevented further research; this answer may be incomplete." : undefined);
     }
-    if (stopReason === "pause_turn" && toolUses.length === 0 && !researchLimitReached) {
+    if (stopReason === "pause_turn" && toolUses.length === 0 && !toolsDisabled) {
       // Continue the paused assistant response within the same call/deadline budget.
       continue;
     }
-    if (researchLimitReached || stopReason !== "tool_use" || toolUses.length === 0) {
+    if (toolsDisabled || stopReason !== "tool_use" || toolUses.length === 0) {
       return finish("incomplete", "No final answer was returned.",
         researchLimitReached
           ? "Incomplete answer: final synthesis did not finish within the research budget."
@@ -154,6 +174,7 @@ async function research(
 
     // These research tools are read-only and independent within a model turn.
     // Promise.all preserves tool-use order even when requests finish out of order.
+    let coveredCalls = 0;
     const toolResults = await Promise.all(
       toolUses.map(async (use): Promise<Anthropic.ToolResultBlockParam> => {
         signal.throwIfAborted();
@@ -164,12 +185,32 @@ async function research(
         let content: string;
         let isError = false;
         try {
-          const output = await executeTool(use.name, use.input, signal);
+          // A complete local corpus is already in the transcript. Re-searching it
+          // cannot add evidence; leave other companies and financial tools available.
+          if (use.name === "getCompanyDocuments" || use.name === "searchDocuments") {
+            const input = use.name === "getCompanyDocuments"
+              ? validateToolInput("getCompanyDocuments", use.input)
+              : validateToolInput("searchDocuments", use.input);
+            if (input.company ? coveredCompanies.has(input.company)
+              : companies.every(company => coveredCompanies.has(company.name))) {
+              coveredCalls++;
+              throw new Error("All available local excerpts for this scope are already in context. Use them to answer, disclose missing evidence, or research other uncovered data; further document calls cannot expand coverage.");
+            }
+          }
+          const output = await recoverTool(use.name, use.input, signal, event =>
+            emit({ type: "tool_recovery", toolUseId: use.id, name: use.name, ...event }));
+          if (use.name === "getCompanyDocuments") {
+            const { company } = validateToolInput("getCompanyDocuments", use.input);
+            coveredCompanies.add(company);
+          }
           signal.throwIfAborted();
           content = JSON.stringify(output);
         } catch (err) {
           signal.throwIfAborted();
-          const message = err instanceof Error ? err.message : String(err);
+          const failure = err instanceof InputValidationError
+            ? new ToolRecoveryError("INVALID_INPUT", "Correct the tool arguments using these validation issues; do not repeat the unchanged request.", err.issues) : err;
+          const message = failure instanceof ToolRecoveryError ? JSON.stringify(failure.toJSON())
+            : failure instanceof Error ? failure.message : String(failure);
           content = `${use.name} returned: ${message}`;
           isError = true;
           onEvent({ type: "tool_failed", name: use.name, message });
@@ -190,6 +231,10 @@ async function research(
     );
 
     messages.push({ role: "user", content: toolResults });
+    // Only a wholly redundant document turn triggers early synthesis. Mixed
+    // turns, failed discovery, and empty searches retain ordinary recovery.
+    coverageSynthesis = coveredCalls === toolUses.length;
+    failedTurns = toolResults.every(result => result.is_error) ? failedTurns + 1 : 0;
   }
 
   throw new Error("Agent exceeded its model-call budget.");

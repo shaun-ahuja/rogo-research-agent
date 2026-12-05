@@ -146,3 +146,49 @@ Each `POST /api/chat` receives a generated UUID in its `X-Request-ID` response h
 Production telemetry excludes questions, tool arguments, model content, and raw exception messages. Logger failures do not change agent results. `createApp` accepts an optional third-argument telemetry sink for integration with another logger. Direct `runAgent` callers can supply `requestId` and `onTelemetry` to collect spans; HTTP and benchmark wrappers own the terminal request summary.
 
 Both comparison scripts use `scripts/benchmark.ts` and the same model telemetry through an injectable model function. They no longer rewrite source or create temporary modules. Historical fixtures retain their original research/editor behavior with instrumentation hooks. Benchmarks explicitly capture transcripts in local output artifacts for quality review; that capture is separate from production logging. All variants use an injected 30-second model-attempt timeout and one retry; the current agent additionally retains its 60-second overall default deadline. TypeScript checks now include benchmark scripts.
+
+## Document discovery
+
+For broad company questions, `getCompanyDocuments` returns all locally available
+research excerpts with IDs, source types, dates, full text and coverage limits.
+Keyword search remains available for targeted lookups; no matches do not mean no
+risks or evidence exist. After complete company discovery, redundant document calls
+are blocked for that request. A wholly redundant document turn triggers a final
+synthesis with tools disabled; mixed turns can continue researching uncovered data.
+See [the behavior eval cases](benchmarks/document-behavior-cases.md) for expected
+model behavior and manual review criteria. No live evaluation of this change has
+been run.
+
+## Bounded tool failure recovery (offline demo)
+
+Run `npm run demo:recovery` to exercise transient recovery, unavailable evidence
+with search fallback, invalid-argument repair, empty search recovery, and persistent
+failure stopping. It uses scripted model responses and real deterministic local
+tools with injected failures; it makes no model API calls and needs no API key.
+The command asserts scenario outcomes and prints attempt counts. Scripted answers
+illustrate control flow; they do not evaluate model reasoning or factual prose.
+
+The runtime retries only explicitly typed `TRANSIENT` failures: once per logical
+call, at most three automatic retries across the request, with a cancellable 100ms
+backoff inside the existing total deadline. Invalid arguments, unavailable evidence,
+and unknown exceptions are not automatically retried. Model-facing errors include
+codes and corrective guidance; unknown exception text is withheld. Failed identical
+requests are blocked for the rest of the request; unavailable evidence also blocks
+query variations for the same tool/company scope. Other tools and scopes remain
+available. Concurrent identical calls share execution and retry allowance.
+
+After two consecutive turns in which every tool result is an error, the agent
+synthesizes with tools disabled, preserves successful evidence, and adds a visible
+limitation notice. A normally ended synthesis has `completed` status; this does not
+assert evidence completeness. Mixed successful turns and empty searches reset the
+failure streak. Existing refusal/truncation handling and total call/deadline caps
+still apply. Recovery does not automatically replace one source with another:
+choosing an alternative and writing an honest interpretation remain model behavior.
+
+`AgentOptions.toolExecutor` supports explicit in-process injection; no failure mode
+is exposed through `/api/chat`. `scripts/failure-injection.ts` provides reusable
+fault rules and a scripted model that fails if its response sequence is exhausted.
+The `tool_recovery` telemetry event records retry/blocked action, failure code,
+attempt number and tool-use ID without arguments or raw exception messages. Existing
+tool spans/counts describe logical calls (including blocked calls), not adapter
+attempts; retry events account for automatic second attempts.

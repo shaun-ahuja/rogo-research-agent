@@ -3,6 +3,7 @@
  * local data, plus a little latency so the app behaves like the real thing.
  */
 
+import { ToolFailure } from "./tool-recovery.ts";
 import { setTimeout as delay } from "node:timers/promises";
 import type Anthropic from "@anthropic-ai/sdk";
 import { companies, documents, financials } from "./data.ts";
@@ -10,7 +11,9 @@ import { toolInputSchemas, validateToolInput } from "./input-schemas.ts";
 import { compareFinancialRecords, computeFinancialMetrics } from "./financial-metrics.ts";
 
 /** Thrown when a tool cannot service a request. */
-export class ToolError extends Error {}
+export class ToolError extends ToolFailure {
+  constructor(message: string) { super("UNAVAILABLE", message); }
+}
 
 const sleep = (ms: number, signal?: AbortSignal) => delay(ms, undefined, { signal });
 
@@ -39,9 +42,14 @@ export const toolSchemas: Anthropic.Tool[] = [
     input_schema: toolInputSchemas.compareFinancials,
   },
   {
+    name: "getCompanyDocuments",
+    description: "Retrieve all available research excerpts for one company, including full text, IDs, source types and dates. Prefer for broad risks, business drivers or transition questions. Coverage is the local excerpt collection only, not full filings or exhaustive real-world evidence.",
+    input_schema: toolInputSchemas.getCompanyDocuments,
+  },
+  {
     name: "searchDocuments",
     description:
-      "Keyword search over earnings call transcripts, filing excerpts and press releases.",
+      "Targeted keyword search over earnings call transcripts, filing excerpts and press releases. Matches any keyword as a case-insensitive substring; returns at most five documents. Empty results mean no keyword matches, not absence of risks or evidence. Prefer getCompanyDocuments for broad company research or after an empty search.",
     input_schema: toolInputSchemas.searchDocuments,
   },
 ];
@@ -114,6 +122,16 @@ export async function executeTool(
     case "getCompanyProfile": {
       const parsed = validateToolInput("getCompanyProfile", input);
       return getCompanyProfile(parsed.company, signal);
+    }
+    case "getCompanyDocuments": {
+      const { company } = validateToolInput("getCompanyDocuments", input);
+      await sleep(700, signal);
+      return {
+        company,
+        documents: documents.filter(doc => doc.company === company),
+        coverage: { complete: true, scope: "local research excerpts only",
+          limitation: "Not full filings or an exhaustive review. Profile filing references do not imply full text is available." },
+      };
     }
     case "getFinancials": {
       const parsed = validateToolInput("getFinancials", input);

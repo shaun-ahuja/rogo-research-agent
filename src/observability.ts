@@ -15,6 +15,7 @@ export type Outcome = "success" | "timeout" | "cancelled" | "error";
 type Observation =
   | { type: "model_start"; callId: string; model: string; phase: "research" | "synthesis" | "editor" }
   | { type: "model_end"; callId: string; model: string; phase: "research" | "synthesis" | "editor"; durationMs: number; outcome: Outcome; stopReason: string | null; usage: Usage | null }
+  | { type: "tool_recovery"; toolUseId: string; name: string; action: "retry" | "blocked"; code: string; attempt: number }
   | { type: "tool_start"; toolUseId: string; name: string }
   | { type: "tool_end"; toolUseId: string; name: string; durationMs: number; outcome: Outcome }
   | { type: "request_summary"; durationMs: number; status: string; statusCode: number | null; modelCalls: number; toolCalls: number; toolFailures: number; usage: Usage; usageComplete: boolean };

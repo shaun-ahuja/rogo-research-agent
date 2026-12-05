@@ -82,3 +82,30 @@ it("rejects unknown tool names without waiting", async () => {
   await expect(executeTool("constructor", {})).rejects.toThrow("unknown tool");
   expect(delay).not.toHaveBeenCalled();
 });
+
+it.each([{}, { company: "UMBR" }, { company: "Umbrella Health", query: "risk" }])("validates document discovery before waiting (%#)", async input => {
+  await expect(executeTool("getCompanyDocuments", input)).rejects.toBeInstanceOf(InputValidationError);
+  expect(delay).not.toHaveBeenCalled();
+});
+
+it("retrieves the complete company excerpt corpus even when risk keywords do not match", async () => {
+  expect(await executeTool("searchDocuments", { company: "Umbrella Health", query: "risk factors" })).toEqual([]);
+  const result = await executeTool("getCompanyDocuments", { company: "Umbrella Health" });
+  expect(result).toMatchObject({ company: "Umbrella Health", coverage: { complete: true, scope: "local research excerpts only" },
+    documents: [
+      { id: "DOC-UMBR-001", form: "Earnings Call", body: expect.stringContaining("wage inflation") },
+      { id: "DOC-UMBR-002", form: "10-K Excerpt", body: expect.stringContaining("reimbursement") },
+    ] });
+});
+
+it("preserves source metadata and preliminary caveats without exposing other companies", async () => {
+  const { documents: corpus } = await import("./data.ts");
+  for (const company of companies) {
+    const result = await executeTool("getCompanyDocuments", { company: company.name });
+    expect(result).toMatchObject({ documents: corpus.filter(doc => doc.company === company.name) });
+  }
+  expect(await executeTool("getCompanyDocuments", { company: "Initech" })).toMatchObject({
+    documents: expect.arrayContaining([expect.objectContaining({ id: "DOC-ITCH-001", date: "2026-01-30",
+      body: expect.stringContaining("preliminary unaudited") })]),
+  });
+});
