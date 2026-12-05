@@ -1,0 +1,268 @@
+Paired comparison: one unchanged research run per README example, then the existing editor on that same draft.
+Model: claude-sonnet-5
+Single sample per question; timings include request overhead. Production source unchanged.
+
+Compare Acme and Globex and tell me which one appears to be growing faster.
+========================================================================
+Research: 21.33s | Editor: 8.55s | Total: 29.88s
+
+WITHOUT EDITOR
+## Acme Corp vs. Globex Inc — Growth Comparison
+
+*(Note: assuming "Acme" refers to **Acme Corp** (ACME), the industrial automation company, since it's the most natural peer to compare against Globex's diversified industrial business — not Acme Robotics, which is an unrelated company despite the similar name.)*
+
+### Revenue Growth (FY2021–FY2025)
+
+| Metric | Acme Corp | Globex Inc |
+|---|---|---|
+| FY2021 Revenue | $1,840M | $8,420M |
+| FY2025 Revenue | $2,260M | $8,905M |
+| 4-yr Revenue CAGR | **~5.3%** | ~1.4% |
+| FY24→FY25 YoY growth | **5.5%** | 2.1% |
+| Revenue trajectory | Steady, uninterrupted growth every year | Dipped in FY2023 (to $8,395M from $8,610M) before recovering |
+
+Acme's revenue is growing roughly **3-4x faster** than Globex's on a compound basis, and did so consistently — no down year in the five-year window, whereas Globex had a contraction in FY2023 (likely reflecting FX headwinds or cyclicality given ~50% of its revenue is outside North America).
+
+### Profitability Growth
+
+| Metric | Acme Corp CAGR | Globex Inc CAGR |
+|---|---|---|
+| Net income (FY21–FY25) | **~7.5%** | ~4.0% |
+| Free cash flow (FY21–FY25) | **~7.4%** | ~4.0% |
+| Operating income (FY21–FY25) | **~7.4%** | ~4.1% |
+
+Acme is compounding earnings and cash flow at roughly **1.8x** the rate of Globex.
+
+### Margin Trends
+- **Acme:** Gross margin expanded from 38.1% (FY21) to 39.7% (FY25); operating margin rose from 11.2% to 12.2%.
+- **Globex:** Gross margin expanded from 29.2% to 30.8%; operating margin rose from 8.9% to 9.9%.
+
+Both are expanding margins at a similar pace in percentage-point terms, but Acme is doing so from a structurally higher margin base, consistent with its more focused, higher-value-add automation hardware business versus Globex's lower-margin, more commoditized industrial conglomerate mix.
+
+### Bottom Line
+**Acme Corp is growing meaningfully faster than Globex** across revenue, operating income, net income, and free cash flow — roughly 2-4x the growth rate depending on the metric. Globex is a much larger, more diversified business (~4x Acme's revenue), which naturally dampens its growth rate, and its FY2023 revenue dip suggests more cyclical/FX sensitivity. Acme's smaller scale, domestic focus, and steadier end-market (discrete manufacturing automation) appear to be supporting more consistent, faster compounding.
+
+If you'd like, I can pull in Acme Robotics' financials too, in case that's the "Acme" you actually meant, or dig into segment-level drivers (e.g., Globex's FX/commodity exposure) via transcripts.
+
+WITH EDITOR
+## Acme Corp vs. Globex Inc — Which Is Growing Faster?
+
+*(Quick note: I'm assuming "Acme" means **Acme Corp** (ACME), the industrial automation company — it's the more natural comparison to Globex's industrial business. Let me know if you meant Acme Robotics instead, which is a different company despite the similar name.)*
+
+**Short answer: Acme Corp is growing faster — by a wide margin.**
+
+### Revenue
+
+| Metric | Acme Corp | Globex Inc |
+|---|---|---|
+| FY2021 Revenue | $1,840M | $8,420M |
+| FY2025 Revenue | $2,260M | $8,905M |
+| 4-yr Revenue CAGR | **~5.3%** | ~1.4% |
+| FY24→FY25 YoY growth | **5.5%** | 2.1% |
+| Trajectory | Grew every single year | Dipped in FY2023 ($8,610M → $8,395M) before recovering |
+
+Acme's revenue is compounding **3-4x faster** than Globex's, and it did so without a single down year. Globex, by contrast, saw a contraction in FY2023 — possibly tied to FX or cyclicality, given roughly half its revenue comes from outside North America.
+
+### Profitability
+
+| Metric | Acme Corp CAGR | Globex Inc CAGR |
+|---|---|---|
+| Net income | **~7.5%** | ~4.0% |
+| Free cash flow | **~7.4%** | ~4.0% |
+| Operating income | **~7.4%** | ~4.1% |
+
+Acme is compounding earnings and cash flow at about **1.8x** Globex's rate.
+
+### Margins
+Both companies are expanding margins at a similar pace in percentage-point terms:
+- **Acme:** Gross margin up from 38.1% to 39.7%; operating margin up from 11.2% to 12.2%.
+- **Globex:** Gross margin up from 29.2% to 30.8%; operating margin up from 8.9% to 9.9%.
+
+That said, Acme operates from a structurally higher margin base — consistent with its focus on higher-value automation hardware, versus Globex's more commoditized, diversified industrial mix.
+
+### Bottom Line
+Acme Corp is outpacing Globex on every key metric — revenue, operating income, net income, and free cash flow — growing roughly 2-4x as fast depending on the measure. Part of this is simply scale: Globex is about 4x Acme's size, which naturally slows its growth rate, and its FY2023 dip hints at more cyclical or FX-driven exposure. Acme's smaller size, domestic focus, and steadier end-market (discrete manufacturing automation) seem to be driving more consistent, faster growth.
+
+Want me to pull Acme Robotics' numbers too, in case that's the company you meant? I could also dig deeper into what's driving Globex's FX/commodity exposure if that's useful.
+
+
+What are the biggest risks Umbrella Health flags in its filings?
+========================================================================
+Research: 19.91s | Editor: 5.75s | Total: 25.66s
+
+WITHOUT EDITOR
+Based on the available filing excerpts and earnings call commentary, Umbrella Health (UMBR) flags a fairly concentrated set of risks, all tied to its acquisition-led growth model:
+
+**1. Dependence on M&A rather than organic growth**
+The 10-K is explicit that most historical growth has come from buying regional clinic groups rather than organic expansion. In FY2025, acquisitions contributed ~6.5 points of the 9.6% consolidated revenue growth, with underlying same-clinic growth of only ~3.1%. The company flags that sustaining its growth rate depends on continuing to find and close suitable acquisition targets "at acceptable valuations" — a pipeline/valuation risk if attractive targets dry up or get bid up.
+
+**2. Integration risk**
+Related to the above, management cites the risk of integrating newly acquired clinic groups "without disruption to patient volumes." The FY2025 operating margin already declined 20bps, which the company attributed partly to integration costs from the two regional acquisitions closed mid-year — a tangible example of this risk showing up in the numbers.
+
+**3. Government reimbursement exposure**
+Government reimbursement rates made up approximately 41% of Clinic Operations revenue in FY2025, making the business materially exposed to changes in government reimbursement policy/rates — a classic healthcare-services regulatory risk.
+
+**4. Labor cost inflation**
+The company also called out wage inflation in nursing staff as a margin headwind in FY2025, alongside integration costs, contributing to the operating margin compression despite revenue growth.
+
+A caveat: the document set I have access to includes only a 10-K excerpt and one earnings call for FY2025 — it's possible the full 10-K risk factors section (competition, cybersecurity, regulatory/compliance beyond reimbursement, debt/leverage from funding acquisitions, goodwill impairment exposure given the acquisitive model, etc.) contains additional risks not captured in this excerpt. Let me know if you'd like me to dig further into any of these threads or pull the full-year financials to quantify the margin/leverage trends.
+
+WITH EDITOR
+Umbrella Health's (UMBR) flagged risks mostly trace back to one theme: its growth depends heavily on acquisitions, which brings several related exposures.
+
+**1. Reliance on M&A over organic growth**
+Most of the company's historical growth has come from buying regional clinic groups, not organic expansion. In FY2025, acquisitions drove about 6.5 of the 9.6% total revenue growth — same-clinic growth was only ~3.1%. The company notes that keeping this pace up depends on finding acquisition targets at reasonable prices, so the pipeline could dry up or get more expensive.
+
+**2. Integration risk**
+Bringing newly acquired clinics into the fold without disrupting patient volumes is a real concern — and not just on paper. FY2025 operating margin dipped 20 basis points, partly due to integration costs from the two regional acquisitions closed mid-year.
+
+**3. Reliance on government reimbursement**
+Government reimbursement made up about 41% of Clinic Operations revenue in FY2025, leaving the business exposed to any changes in reimbursement rates or policy.
+
+**4. Rising labor costs**
+Wage inflation in nursing also squeezed margins in FY2025, compounding the integration-cost pressure.
+
+One caveat: I only had access to a 10-K excerpt and a single earnings call for FY2025, so the full risk factors section likely covers more ground — things like competition, cybersecurity, broader regulatory issues, debt/leverage from funding acquisitions, and goodwill impairment risk given how acquisitive the company is. Happy to dig further into any of these or pull more financials if useful.
+
+
+How is Initech's subscription transition going?
+========================================================================
+Research: 14.22s | Editor: 6.86s | Total: 21.08s
+
+WITHOUT EDITOR
+Initech's shift from perpetual licenses to subscription is progressing well on the top-line metrics, though there's a near-term accounting wrinkle worth flagging.
+
+**Mix shift is tracking as planned**
+- Subscription revenue share: 62% in FY2024, up from smaller base in prior years, and guided to ~68% for FY2025
+- Perpetual license: 19% of FY2024 revenue, declining roughly 19% y/y as the company sunsets new perpetual sales
+- Professional services holding steady at ~19%
+
+**Growth and quality metrics are healthy**
+- FY2024: total revenue $988M, +14.8% y/y — the third consecutive year of low-to-mid-teens growth, with subscription revenue specifically growing 26%
+- Net revenue retention of 112% in FY2024, indicating existing subscription customers are expanding spend (upsell/cross-sell), not just offsetting churn
+- Gross margin has been steadily improving — 73.6% (FY2021) → 74.8% (FY2024) — consistent with a mix shift toward higher-margin recurring software revenue
+- Management explicitly said it has "not pulled conversions forward with discounting," suggesting the transition is being managed for durability rather than optics, and that the main risk is simply the pace of legacy perpetual customers converting
+
+**FY2025 outlook (preliminary, from the 1/30/26 8-K)**
+- Revenue guided to $1.12B–$1.14B, +13–15% y/y, so growth is sustaining even as the perpetual tailwind fades
+- Subscription mix expected to jump to ~68%, a meaningful acceleration in the mix shift versus the prior year
+
+**One caveat to flag**
+- The FY2025 numbers are preliminary and unaudited. Initech disclosed that its 10-K will be delayed because it's reviewing revenue recognition on a set of multi-year contracts signed in Q4 2025 — plausibly related to how certain subscription/term-license deals are being recognized (ratable vs. upfront). This is squarely in the zone where perpetual-to-subscription transitions can get complicated from an accounting standpoint, so it's worth watching for any restatement risk or detail on which contracts are affected once the audited 10-K is filed.
+
+Bottom line: the operating story (accelerating subscription mix, strong retention, margin expansion) looks solid, but the pending revenue-recognition review on Q4 2025 contracts is a real overhang until the audited financials are out.
+
+WITH EDITOR
+Initech's shift from perpetual licenses to subscription is going well on the surface, but there's a near-term accounting issue worth watching.
+
+**The mix shift is on track**
+- Subscription revenue: 62% of the total in FY2024, guided to climb to ~68% in FY2025
+- Perpetual licenses: down to 19% of revenue, declining about 19% y/y as expected
+- Professional services: steady at ~19%
+
+**Growth and quality look healthy**
+- FY2024 revenue hit $988M, up 14.8% — the third straight year of low-to-mid-teens growth — with subscription revenue specifically up 26%
+- Net revenue retention of 112% shows existing customers are spending more, not just sticking around
+- Gross margin has climbed steadily, from 73.6% in FY2021 to 74.8% in FY2024, as the mix tilts toward higher-margin recurring revenue
+- Management says it hasn't used discounting to artificially speed up conversions, framing the main risk as simply how fast legacy perpetual customers convert on their own timeline
+
+**FY2025 guidance (preliminary, from the January 2026 8-K)**
+- Revenue expected at $1.12B–$1.14B, up 13–15% y/y — so growth is holding up even as the perpetual-license tailwind fades
+- Subscription mix expected to jump to ~68%, a notable acceleration from FY2024
+
+**The catch**
+These FY2025 figures are preliminary and unaudited. Initech says its 10-K will be delayed while it reviews revenue recognition on a batch of multi-year contracts signed in Q4 2025 — likely related to how certain subscription or term-license deals are booked (upfront vs. ratable). This is exactly the kind of issue that can crop up during a perpetual-to-subscription transition, so it's worth keeping an eye on for restatement risk once the audited numbers come out.
+
+**Bottom line:** the underlying business trends — subscription growth, strong retention, expanding margins — look solid. The open question is the Q4 2025 revenue-recognition review, which should become clearer once the audited 10-K is filed.
+
+
+Which company in the universe is growing fastest?
+========================================================================
+Research: 18.90s | Editor: 5.21s | Total: 24.10s
+
+WITHOUT EDITOR
+**Acme Robotics (ACMR) is by far the fastest-growing company in the coverage universe.**
+
+Revenue growth (FY2021–FY2025):
+
+| Company | FY21 Rev ($M) | FY25 Rev ($M) | ~4-Yr CAGR | Latest YoY (FY24→FY25) |
+|---|---|---|---|---|
+| **Acme Robotics (ACMR)** | 210 | 1,015 | **~48%** | **~47%** |
+| Initech (ITCH)* | 640 | 988 (FY24) | ~16% (3-yr) | ~18% (FY23→FY24) |
+| Umbrella Health (UMBR) | 3,120 | 4,395 | ~9% | ~9.6% |
+| Acme Corp (ACME) | 1,840 | 2,260 | ~5% | ~5.5% |
+| Globex Inc (GLBX) | 8,420 | 8,905 | ~1.4% | ~2.1% |
+
+*Initech's FY2025 hasn't been filed yet (only preliminary 8-K guidance exists), so its CAGR is calculated through FY2024.
+
+**Key observations on Acme Robotics:**
+- Revenue nearly quintupled in four years ($210M → $1,015M), growing roughly 44–49% every single year with no deceleration visible in the quarterly trend.
+- Profitability is scaling alongside growth — gross margin expanded from 51.4% to 53.0%, and operating income grew even faster than revenue (from $8.6M to $51.4M, ~56% CAGR), suggesting operating leverage rather than growth bought with margin sacrifice.
+- This fits its profile as a robotics/automation software company selling to contract manufacturers and logistics operators — a segment benefiting from reshoring and labor-automation tailwinds, versus the more mature, lower-growth profiles of Globex (large diversified industrial, ~1-2% growth) and Acme Corp (steady industrial automation incumbent, mid-single-digit growth).
+
+Umbrella Health and Initech show healthy high-single-digit to mid-teens growth (Umbrella via clinic M&A, Initech via its subscription transition), but neither comes close to Acme Robotics' growth rate.
+
+WITH EDITOR
+**Acme Robotics (ACMR) is the clear growth leader.**
+
+| Company | FY21 Rev ($M) | FY25 Rev ($M) | ~4-Yr CAGR | Latest YoY (FY24→FY25) |
+|---|---|---|---|---|
+| **Acme Robotics (ACMR)** | 210 | 1,015 | **~48%** | **~47%** |
+| Initech (ITCH)* | 640 | 988 (FY24) | ~16% (3-yr) | ~18% (FY23→FY24) |
+| Umbrella Health (UMBR) | 3,120 | 4,395 | ~9% | ~9.6% |
+| Acme Corp (ACME) | 1,840 | 2,260 | ~5% | ~5.5% |
+| Globex Inc (GLBX) | 8,420 | 8,905 | ~1.4% | ~2.1% |
+
+*Initech hasn't filed FY2025 yet (only preliminary 8-K guidance), so its growth rate is through FY2024.
+
+**Why Acme Robotics stands out:**
+- Revenue nearly quintupled in four years ($210M → $1,015M), growing 44–49% every year with no sign of slowing in the quarterly data.
+- Growth isn't coming at the expense of profitability — gross margin rose from 51.4% to 53.0%, and operating income grew even faster than revenue (~56% CAGR), pointing to real operating leverage.
+- This fits its profile as a robotics/automation software company serving contract manufacturers and logistics operators, riding reshoring and automation tailwinds. By contrast, Globex and Acme Corp are mature industrials growing in the low-to-mid single digits.
+
+Umbrella Health and Initech post solid high-single-digit to mid-teens growth (Umbrella through clinic M&A, Initech via its subscription shift), but neither is in the same league as Acme Robotics.
+
+
+Is GLBX a better business than ITCH?
+========================================================================
+Research: 22.28s | Editor: 8.75s | Total: 31.03s
+
+WITHOUT EDITOR
+Short answer: it depends on what "better business" means to you, but on nearly every profitability and growth metric, **Initech (ITCH) is the stronger business** — while **Globex (GLBX) is the larger, more diversified, but structurally lower-margin and slower-growing one.** There's also a fresh accounting red flag at Initech worth flagging.
+
+**Growth**
+- ITCH: revenue grew from $640M (FY21) to $988M (FY24), a ~15.6% CAGR, with "third consecutive year of low-to-mid teens growth" per management. Preliminary FY25 guidance (8-K, Jan-2026) points to $1.12–1.14B, another 13–15% growth year, with subscription mix rising to ~68% of revenue from 62%.
+- GLBX: revenue grew from $8.42B (FY21) to $8.91B (FY25), only a ~1.4% CAGR, and was actually down in FY23 before recovering — consistent with a mature industrial conglomerate exposed to cyclical end markets (energy equipment, building products, chemicals).
+
+**Profitability**
+- ITCH: gross margin ~74–75% (software economics), operating margin expanding from 16.8% (FY21) to 17.5% (FY24), net margin ~13%, FCF margin ~10.7%.
+- GLBX: gross margin only ~29–31%, operating margin ~9.9%, net margin ~7.3%, FCF margin ~6%. Margins have been creeping up slowly (classic industrial cost-out story) but remain far below ITCH's.
+
+**Business quality / durability**
+- ITCH is in the middle of a perpetual-license-to-subscription transition, which management has deliberately not accelerated with discounting — net revenue retention of 112% and 26% subscription growth suggest a healthy, sticky customer base in a consolidating mid-market financial-institution vertical.
+- GLBX benefits from scale, end-market diversification (Energy Equipment 34%, Building Products 39%, Specialty Chemicals 27%) and ~50% international revenue, which smooths single-market cyclicality but caps margins given the capital intensity and commoditized nature of those segments.
+
+**Risk to flag**
+- Initech's Jan-2026 8-K disclosed that its FY2025 10-K will be **delayed** while it reviews **revenue recognition on a set of Q4 multi-year contracts** — "final results may differ materially from these preliminary estimates." That's a real governance/accounting risk that didn't exist for Globex, and it tempers the otherwise clean growth/margin story. I'd want to see the eventual 10-K and any restatement before fully underwriting ITCH's reported growth.
+
+**Bottom line:** On unit economics, growth, and margin trajectory, Initech is the better business. Globex is the more stable, diversified, lower-risk-of-restatement cash generator, but its structurally low-margin industrial mix caps the quality of returns. The near-term wrinkle is Initech's pending revenue-recognition review, which is worth monitoring before treating its growth numbers as fully clean.
+
+WITH EDITOR
+By most measures, **Initech (ITCH) is the stronger business**, while **Globex (GLBX) is larger and more diversified but structurally lower-margin and slower-growing.** That said, there's a fresh accounting red flag at Initech worth knowing about.
+
+**Growth**
+- ITCH: revenue grew from $640M (FY21) to $988M (FY24) — a ~15.6% CAGR, with management citing a third straight year of low-to-mid teens growth. Preliminary FY25 guidance points to $1.12–1.14B, another 13–15% growth year, with subscription mix rising to ~68% of revenue from 62%.
+- GLBX: revenue grew from $8.42B (FY21) to $8.91B (FY25) — just a ~1.4% CAGR, and actually dipped in FY23 before recovering. That's typical for a mature industrial conglomerate exposed to cyclical markets like energy equipment, building products, and chemicals.
+
+**Profitability**
+- ITCH: gross margin ~74–75% (classic software economics), operating margin expanding from 16.8% to 17.5% (FY21–FY24), net margin ~13%, FCF margin ~10.7%.
+- GLBX: gross margin only ~29–31%, operating margin ~9.9%, net margin ~7.3%, FCF margin ~6%. Margins are inching up (a typical industrial cost-cutting story), but still far below ITCH's.
+
+**Business quality**
+- ITCH is mid-transition from perpetual licenses to subscriptions, and management has resisted discounting to pull conversions forward. A 112% net revenue retention rate and 26% subscription growth point to a sticky customer base in a consolidating mid-market financial-services niche.
+- GLBX benefits from scale, diversification (Energy Equipment 34%, Building Products 39%, Specialty Chemicals 27%), and ~50% international revenue — which smooths out cyclicality but caps margins given the capital-intensive, commoditized nature of those businesses.
+
+**A risk worth flagging**
+Initech's January 2026 8-K disclosed that its FY2025 10-K will be **delayed** while it reviews **revenue recognition on a batch of Q4 multi-year contracts** — and warned that "final results may differ materially" from the preliminary numbers. That's a real governance/accounting risk Globex doesn't have, and it takes some shine off Initech's otherwise clean growth story. Worth watching for the eventual 10-K (and any restatement) before taking the reported growth at face value.
+
+**Bottom line:** On growth, margins, and unit economics, Initech is the better business. Globex is the more stable, diversified cash generator with less restatement risk, but its low-margin industrial mix caps the quality of its returns. The near-term wrinkle is Initech's pending revenue-recognition review — worth monitoring before treating its numbers as fully clean.

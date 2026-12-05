@@ -1,0 +1,404 @@
+{
+  "method": "Exact duplicates compare tool name and arguments with sorted object keys, within each request. Document overlap replays current deterministic tools in original call order; parallel calls may be intentional coverage, not avoidable repeats.",
+  "results": [
+    {
+      "dataset": "editor-comparison.json",
+      "variant": "original",
+      "question": "Compare Acme and Globex and tell me which one appears to be growing faster.",
+      "toolCalls": 2,
+      "exactDuplicates": [],
+      "searchResults": []
+    },
+    {
+      "dataset": "editor-comparison.json",
+      "variant": "original",
+      "question": "What are the biggest risks Umbrella Health flags in its filings?",
+      "toolCalls": 8,
+      "exactDuplicates": [],
+      "searchResults": [
+        {
+          "input": {
+            "query": "risk factors",
+            "company": "Umbrella Health"
+          },
+          "ids": [],
+          "newIds": []
+        },
+        {
+          "input": {
+            "query": "risk",
+            "company": "Umbrella Health"
+          },
+          "ids": [],
+          "newIds": []
+        },
+        {
+          "input": {
+            "query": "reimbursement regulatory",
+            "company": "Umbrella Health"
+          },
+          "ids": [
+            "DOC-UMBR-002"
+          ],
+          "newIds": [
+            "DOC-UMBR-002"
+          ]
+        },
+        {
+          "input": {
+            "query": "integration acquisition",
+            "company": "Umbrella Health"
+          },
+          "ids": [
+            "DOC-UMBR-001",
+            "DOC-UMBR-002"
+          ],
+          "newIds": [
+            "DOC-UMBR-001"
+          ]
+        },
+        {
+          "input": {
+            "query": "wage inflation labor nursing staffing",
+            "company": "Umbrella Health"
+          },
+          "ids": [
+            "DOC-UMBR-001"
+          ],
+          "newIds": []
+        },
+        {
+          "input": {
+            "query": "pharmacy benefits competition margin pressure",
+            "company": "Umbrella Health"
+          },
+          "ids": [
+            "DOC-UMBR-001"
+          ],
+          "newIds": []
+        },
+        {
+          "input": {
+            "query": "goodwill impairment leverage debt",
+            "company": "Umbrella Health"
+          },
+          "ids": [],
+          "newIds": []
+        }
+      ]
+    },
+    {
+      "dataset": "editor-comparison.json",
+      "variant": "original",
+      "question": "How is Initech's subscription transition going?",
+      "toolCalls": 3,
+      "exactDuplicates": [],
+      "searchResults": [
+        {
+          "input": {
+            "company": "Initech",
+            "query": "subscription transition ARR recurring revenue"
+          },
+          "ids": [
+            "DOC-ITCH-002",
+            "DOC-ITCH-001"
+          ],
+          "newIds": [
+            "DOC-ITCH-002",
+            "DOC-ITCH-001"
+          ]
+        }
+      ]
+    },
+    {
+      "dataset": "editor-comparison.json",
+      "variant": "original",
+      "question": "Which company in the universe is growing fastest?",
+      "toolCalls": 5,
+      "exactDuplicates": [],
+      "searchResults": []
+    },
+    {
+      "dataset": "editor-comparison.json",
+      "variant": "original",
+      "question": "Is GLBX a better business than ITCH?",
+      "toolCalls": 5,
+      "exactDuplicates": [],
+      "searchResults": [
+        {
+          "input": {
+            "query": "preliminary revenue guidance 2026-01-30",
+            "company": "Initech"
+          },
+          "ids": [
+            "DOC-ITCH-001",
+            "DOC-ITCH-002"
+          ],
+          "newIds": [
+            "DOC-ITCH-001",
+            "DOC-ITCH-002"
+          ]
+        }
+      ]
+    },
+    {
+      "dataset": "agent-comparison.json",
+      "variant": "before",
+      "question": "Compare Acme and Globex and tell me which one appears to be growing faster.",
+      "toolCalls": 2,
+      "exactDuplicates": [],
+      "searchResults": []
+    },
+    {
+      "dataset": "agent-comparison.json",
+      "variant": "after",
+      "question": "Compare Acme and Globex and tell me which one appears to be growing faster.",
+      "toolCalls": 2,
+      "exactDuplicates": [],
+      "searchResults": []
+    },
+    {
+      "dataset": "agent-comparison.json",
+      "variant": "after",
+      "question": "What are the biggest risks Umbrella Health flags in its filings?",
+      "toolCalls": 8,
+      "exactDuplicates": [],
+      "searchResults": [
+        {
+          "input": {
+            "query": "risk factors",
+            "company": "Umbrella Health"
+          },
+          "ids": [],
+          "newIds": []
+        },
+        {
+          "input": {
+            "query": "risk",
+            "company": "Umbrella Health"
+          },
+          "ids": [],
+          "newIds": []
+        },
+        {
+          "input": {
+            "query": "acquisition integration",
+            "company": "Umbrella Health"
+          },
+          "ids": [
+            "DOC-UMBR-001",
+            "DOC-UMBR-002"
+          ],
+          "newIds": [
+            "DOC-UMBR-001",
+            "DOC-UMBR-002"
+          ]
+        },
+        {
+          "input": {
+            "query": "reimbursement regulatory",
+            "company": "Umbrella Health"
+          },
+          "ids": [
+            "DOC-UMBR-002"
+          ],
+          "newIds": []
+        },
+        {
+          "input": {
+            "query": "pharmacy benefits administration risk",
+            "company": "Umbrella Health"
+          },
+          "ids": [
+            "DOC-UMBR-001"
+          ],
+          "newIds": []
+        },
+        {
+          "input": {
+            "query": "labor nursing wage",
+            "company": "Umbrella Health"
+          },
+          "ids": [
+            "DOC-UMBR-001"
+          ],
+          "newIds": []
+        },
+        {
+          "input": {
+            "query": "cybersecurity data privacy",
+            "company": "Umbrella Health"
+          },
+          "ids": [],
+          "newIds": []
+        }
+      ]
+    },
+    {
+      "dataset": "agent-comparison.json",
+      "variant": "before",
+      "question": "What are the biggest risks Umbrella Health flags in its filings?",
+      "toolCalls": 9,
+      "exactDuplicates": [],
+      "searchResults": [
+        {
+          "input": {
+            "query": "risk factors",
+            "company": "Umbrella Health"
+          },
+          "ids": [],
+          "newIds": []
+        },
+        {
+          "input": {
+            "query": "reimbursement rates",
+            "company": "Umbrella Health"
+          },
+          "ids": [
+            "DOC-UMBR-002"
+          ],
+          "newIds": [
+            "DOC-UMBR-002"
+          ]
+        },
+        {
+          "input": {
+            "query": "acquisition integration risk",
+            "company": "Umbrella Health"
+          },
+          "ids": [
+            "DOC-UMBR-001",
+            "DOC-UMBR-002"
+          ],
+          "newIds": [
+            "DOC-UMBR-001"
+          ]
+        },
+        {
+          "input": {
+            "query": "regulatory compliance",
+            "company": "Umbrella Health"
+          },
+          "ids": [],
+          "newIds": []
+        },
+        {
+          "input": {
+            "query": "pharmacy benefits manager competition",
+            "company": "Umbrella Health"
+          },
+          "ids": [
+            "DOC-UMBR-001"
+          ],
+          "newIds": []
+        },
+        {
+          "input": {
+            "query": "wage inflation labor shortage nursing",
+            "company": "Umbrella Health"
+          },
+          "ids": [
+            "DOC-UMBR-001"
+          ],
+          "newIds": []
+        },
+        {
+          "input": {
+            "query": "debt leverage covenant",
+            "company": "Umbrella Health"
+          },
+          "ids": [],
+          "newIds": []
+        },
+        {
+          "input": {
+            "query": "cybersecurity data breach patient information",
+            "company": "Umbrella Health"
+          },
+          "ids": [
+            "DOC-UMBR-002"
+          ],
+          "newIds": []
+        }
+      ]
+    },
+    {
+      "dataset": "agent-comparison.json",
+      "variant": "before",
+      "question": "How is Initech's subscription transition going?",
+      "toolCalls": 3,
+      "exactDuplicates": [],
+      "searchResults": [
+        {
+          "input": {
+            "query": "subscription transition ARR recurring revenue",
+            "company": "Initech"
+          },
+          "ids": [
+            "DOC-ITCH-002",
+            "DOC-ITCH-001"
+          ],
+          "newIds": [
+            "DOC-ITCH-002",
+            "DOC-ITCH-001"
+          ]
+        }
+      ]
+    },
+    {
+      "dataset": "agent-comparison.json",
+      "variant": "after",
+      "question": "How is Initech's subscription transition going?",
+      "toolCalls": 3,
+      "exactDuplicates": [],
+      "searchResults": [
+        {
+          "input": {
+            "query": "subscription transition ARR recurring revenue",
+            "company": "Initech"
+          },
+          "ids": [
+            "DOC-ITCH-002",
+            "DOC-ITCH-001"
+          ],
+          "newIds": [
+            "DOC-ITCH-002",
+            "DOC-ITCH-001"
+          ]
+        }
+      ]
+    },
+    {
+      "dataset": "agent-comparison.json",
+      "variant": "after",
+      "question": "Which company in the universe is growing fastest?",
+      "toolCalls": 5,
+      "exactDuplicates": [],
+      "searchResults": []
+    },
+    {
+      "dataset": "agent-comparison.json",
+      "variant": "before",
+      "question": "Which company in the universe is growing fastest?",
+      "toolCalls": 5,
+      "exactDuplicates": [],
+      "searchResults": []
+    },
+    {
+      "dataset": "agent-comparison.json",
+      "variant": "before",
+      "question": "Is GLBX a better business than ITCH?",
+      "toolCalls": 4,
+      "exactDuplicates": [],
+      "searchResults": []
+    },
+    {
+      "dataset": "agent-comparison.json",
+      "variant": "after",
+      "question": "Is GLBX a better business than ITCH?",
+      "toolCalls": 4,
+      "exactDuplicates": [],
+      "searchResults": []
+    }
+  ]
+}
